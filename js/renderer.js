@@ -36,6 +36,8 @@
 
       this.activeTab = 'reactor';
       this.pulseWaves = []; // { r, alpha, color }
+      this.particles = [];  // { x, y, vx, vy, life, maxLife, color, size }
+      this.ambientMotes = []; // { ang, r, speed, color, size }
       this.coreAngle = 0;
 
       this.tierRefs = [];
@@ -103,6 +105,7 @@
 
         coreClickZone: $('core-click-zone'),
         reactorCanvas: $('reactor-canvas'),
+        coreMilestoneLabel: $('core-milestone-label'),
         overdriveMult: $('overdrive-mult'),
         overdrivePct: $('overdrive-pct'),
         heatFill: $('heat-fill'),
@@ -502,7 +505,8 @@
       // Surge Core
       const doSurge = () => {
         this.engine.manualSurge();
-        this.pulseWaves.push({ r: 16, alpha: 0.9, color: '#38bdf8' });
+        this.pulseWaves.push({ r: 16, alpha: 0.95, color: '#38bdf8' });
+        this._spawnBurst(14, '#38bdf8', 1.0);
       };
       this.el.coreClickZone.addEventListener('click', doSurge);
       this.el.surgeBtn.addEventListener('click', doSurge);
@@ -513,17 +517,21 @@
       this.el.accelAutoBtn.addEventListener('click', () => {
         this.engine.state.auto.accel = !this.engine.state.auto.accel;
       });
-      this.el.buyAllMaxBtn.addEventListener('click', () => this.engine.buyAllMax());
+      this.el.buyAllMaxBtn.addEventListener('click', () => {
+        if (this.engine.buyAllMax() > 0) this._spawnBurst(10, '#38bdf8', 0.8);
+      });
 
       // Prestiges
       this.el.collapseBtn.addEventListener('click', () => {
         if (this.engine.triggerCollapse()) {
           this.pulseWaves.push({ r: 10, alpha: 1.0, color: '#fb7144' });
+          this._spawnBurst(28, '#fb7144', 1.5);
         }
       });
       this.el.foldBtn.addEventListener('click', () => {
         if (this.engine.triggerTimeFold()) {
           this.pulseWaves.push({ r: 10, alpha: 1.0, color: '#f5c542' });
+          this._spawnBurst(36, '#f5c542', 1.8);
         }
       });
 
@@ -829,74 +837,307 @@
       this._drawReactorCanvas(dt);
     }
 
+    _spawnBurst(count, color, speedScale = 1) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (45 + Math.random() * 110) * speedScale;
+        this.particles.push({
+          x: 140 + Math.cos(ang) * 18,
+          y: 140 + Math.sin(ang) * 18,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 0.45 + Math.random() * 0.45,
+          maxLife: 0.9,
+          color,
+          size: 1.6 + Math.random() * 2.0,
+        });
+      }
+      if (this.particles.length > 140) {
+        this.particles.splice(0, this.particles.length - 140);
+      }
+    }
+
+    _getEraMilestoneProgress() {
+      const eng = this.engine;
+      const st = eng.state;
+      const d = eng.derived;
+      const qLog = Math.max(0, st.quanta.add(1).log10());
+      const amLog = Math.max(0, st.antimatter.add(1).log10());
+
+      if (d.era === 1) {
+        const pct = Math.min(1, qLog / 18);
+        return { pct, label: `First Collapse: 1e18 Q (${Math.floor(pct * 100)}%)`, color: '#38bdf8' };
+      }
+      if (d.era === 2) {
+        if (!eng.hasAM('am14')) {
+          const pct = Math.min(1, amLog / 5.7);
+          return { pct, label: `Break Horizon (5e5 AM): ${Math.floor(pct * 100)}%`, color: '#fb7144' };
+        }
+        const pct = Math.min(1, amLog / 45);
+        return { pct, label: `First Time-Fold: 1e45 AM (${Math.floor(pct * 100)}%)`, color: '#fb7144' };
+      }
+      if (d.era === 3) {
+        const pct = Math.min(1, qLog / 1000);
+        return { pct, label: `1e1,000 Q & Time Dilation (${Math.floor(pct * 100)}%)`, color: '#f5c542' };
+      }
+      if (d.era === 4) {
+        const pct = Math.min(1, qLog / 5000);
+        return { pct, label: `Omega Foundry: 1e5,000 Q (${Math.floor(pct * 100)}%)`, color: '#f5c542' };
+      }
+      if (d.era === 5) {
+        const segs = eng.segCount();
+        const pct = Math.min(1, segs / 8);
+        return { pct, label: `Omega Core Segments: ${segs} / 8 (${Math.floor(pct * 100)}%)`, color: '#fb7144' };
+      }
+      const pct = Math.min(1, d.victoryProgress / 100);
+      return { pct, label: `Omega Singularity: ${(pct * 100).toFixed(1)}%`, color: '#f5c542' };
+    }
+
     _drawReactorCanvas(dt) {
       const canvas = this.el.reactorCanvas;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssSize = 280;
+      const targetSize = Math.round(cssSize * dpr);
+      if (canvas.width !== targetSize || canvas.height !== targetSize) {
+        canvas.width = targetSize;
+        canvas.height = targetSize;
+      }
+
       const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      const cx = w / 2;
-      const cy = h / 2;
+      ctx.save();
+      ctx.scale(dpr, dpr);
 
-      ctx.clearRect(0, 0, w, h);
+      const cx = cssSize / 2;
+      const cy = cssSize / 2;
+      ctx.clearRect(0, 0, cssSize, cssSize);
 
-      const st = this.engine.state;
-      const d = this.engine.derived;
-      const speed = (0.4 + Math.min(4, Math.log10(1 + d.qRate.add(1).log10()) * 0.9)) * (st.warpActive ? 2.2 : 1);
+      const eng = this.engine;
+      const st = eng.state;
+      const d = eng.derived;
+      const heat = eng.hasQC('qc5') ? 1 : st.overdriveHeat;
+      const qRateLog = Math.max(0, d.qRate.add(1).log10());
+      const speed = (0.45 + Math.min(5.5, Math.log10(1 + qRateLog) * 1.15)) * (st.warpActive ? 2.4 : 1);
       this.coreAngle += dt * speed;
 
-      // Core aura
-      const heat = st.overdriveHeat;
-      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 128);
-      if (d.era >= 5) {
-        grad.addColorStop(0, 'rgba(245, 197, 66, 0.45)');
-        grad.addColorStop(0.45, 'rgba(251, 113, 68, 0.22)');
+      // Update milestone label below core
+      const ms = this._getEraMilestoneProgress();
+      if (this.el.coreMilestoneLabel) {
+        this.el.coreMilestoneLabel.textContent = ms.label;
+      }
+
+      // 1. Era-Evolving Background Plasma Aura
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 134);
+      if (st.dilated) {
+        grad.addColorStop(0, 'rgba(245, 197, 66, 0.50)');
+        grad.addColorStop(0.45, 'rgba(56, 189, 248, 0.16)');
+        grad.addColorStop(1, 'rgba(7, 10, 14, 0)');
+      } else if (d.era >= 5) {
+        grad.addColorStop(0, 'rgba(245, 197, 66, 0.52)');
+        grad.addColorStop(0.35, 'rgba(251, 113, 68, 0.25)');
+        grad.addColorStop(0.7, 'rgba(56, 189, 248, 0.10)');
+        grad.addColorStop(1, 'rgba(7, 10, 14, 0)');
+      } else if (d.era >= 2) {
+        grad.addColorStop(0, heat > 0.45 ? 'rgba(251, 113, 68, 0.46)' : 'rgba(56, 189, 248, 0.42)');
+        grad.addColorStop(0.5, 'rgba(251, 113, 68, 0.14)');
         grad.addColorStop(1, 'rgba(7, 10, 14, 0)');
       } else {
         grad.addColorStop(0, heat > 0.5 ? 'rgba(251, 113, 68, 0.42)' : 'rgba(56, 189, 248, 0.38)');
-        grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.12)');
+        grad.addColorStop(0.55, 'rgba(56, 189, 248, 0.10)');
         grad.addColorStop(1, 'rgba(7, 10, 14, 0)');
       }
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(cx, cy, 128, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 134, 0, Math.PI * 2);
       ctx.fill();
 
-      // Concentric Tier Rings (T1..T8)
+      // 2. Outer Milestone Progress Ring (r = 133)
+      ctx.strokeStyle = 'rgba(148, 173, 204, 0.10)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 133, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (ms.pct > 0.005) {
+        ctx.strokeStyle = ms.color;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 133, -Math.PI / 2, -Math.PI / 2 + ms.pct * Math.PI * 2);
+        ctx.stroke();
+        ctx.lineCap = 'butt';
+      }
+
+      // 3. 8 Omega Crown Segments (r = 126) — lights up as Segments I-VIII are forged
+      for (let s = 0; s < 8; s++) {
+        const segId = this.data.OMEGA_SEGMENTS[s].id;
+        const forged = eng.hasSeg(segId);
+        const a0 = -Math.PI / 2 + (s / 8) * Math.PI * 2 + 0.05;
+        const a1 = -Math.PI / 2 + ((s + 1) / 8) * Math.PI * 2 - 0.05;
+        ctx.strokeStyle = forged
+          ? '#f5c542'
+          : d.era >= 5
+          ? 'rgba(245, 197, 66, 0.22)'
+          : 'rgba(148, 173, 204, 0.06)';
+        ctx.lineWidth = forged ? 3.2 : 1.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 126, a0, a1);
+        ctx.stroke();
+      }
+
+      // 4. Ambient Inward-Spiraling Quanta Motes
+      const targetMotes = Math.min(28, 4 + Math.floor(qRateLog * 0.15) + d.era * 3);
+      while (this.ambientMotes.length < targetMotes) {
+        this.ambientMotes.push({
+          ang: Math.random() * Math.PI * 2,
+          r: 40 + Math.random() * 82,
+          speed: 0.6 + Math.random() * 1.2,
+          color: d.era >= 3 && Math.random() < 0.25 ? '#f5c542' : d.era >= 2 && Math.random() < 0.35 ? '#fb7144' : '#38bdf8',
+          size: 1.0 + Math.random() * 1.3,
+        });
+      }
+      for (let i = 0; i < this.ambientMotes.length; i++) {
+        const m = this.ambientMotes[i];
+        const warpBoost = st.warpActive ? 2.6 : 1.0;
+        m.r -= dt * (18 + m.speed * 16) * warpBoost;
+        m.ang += dt * m.speed * warpBoost;
+        if (m.r < 28) {
+          m.r = 118 + Math.random() * 8;
+          m.ang = Math.random() * Math.PI * 2;
+        }
+        const mx = cx + Math.cos(m.ang) * m.r;
+        const my = cy + Math.sin(m.ang) * m.r;
+        ctx.fillStyle = st.warpActive ? '#34d399' : m.color;
+        ctx.globalAlpha = Math.min(0.85, (m.r - 28) / 50);
+        ctx.beginPath();
+        ctx.arc(mx, my, m.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 5. Concentric Tier Rings (T1..T8) with Bulk-10 Arcs & Multi-Orbiter Trails
       for (let i = 0; i < 8; i++) {
-        const active = st.tiers[i].amount.gt(0);
-        const radius = 38 + i * 11.5;
+        const tier = st.tiers[i];
+        const active = tier.amount.gt(0);
+        const radius = 38 + i * 10.6;
+        const tierColor = i >= 5 ? '#f5c542' : i >= 3 ? '#fb7144' : '#38bdf8';
+
+        // Base track
         ctx.strokeStyle = active
-          ? (i >= 5 ? 'rgba(245, 197, 66, 0.42)' : i >= 3 ? 'rgba(251, 113, 68, 0.36)' : 'rgba(56, 189, 248, 0.40)')
-          : 'rgba(148, 173, 204, 0.08)';
-        ctx.lineWidth = active ? 1.6 : 1;
+          ? (i >= 5 ? 'rgba(245, 197, 66, 0.22)' : i >= 3 ? 'rgba(251, 113, 68, 0.20)' : 'rgba(56, 189, 248, 0.22)')
+          : 'rgba(148, 173, 204, 0.06)';
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();
 
         if (active) {
+          // Bulk-10 progress arc (bought % 10)
+          const bulkFrac = (tier.bought % 10) / 10;
+          if (bulkFrac > 0) {
+            ctx.strokeStyle = tierColor;
+            ctx.globalAlpha = 0.65;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + bulkFrac * Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          // Orbiting nodes (1 to 4 based on log10 of tier amount)
+          const amtLog = Math.max(0, tier.amount.add(1).log10());
+          const orbCount = Math.min(4, 1 + Math.floor(amtLog / 12));
           const dir = i % 2 === 0 ? 1 : -1;
-          const ang = this.coreAngle * dir * (1 + i * 0.14) + i * 0.8;
-          const px = cx + Math.cos(ang) * radius;
-          const py = cy + Math.sin(ang) * radius;
-          ctx.fillStyle = i >= 5 ? '#f5c542' : i >= 3 ? '#fb7144' : '#38bdf8';
-          ctx.beginPath();
-          ctx.arc(px, py, 2.8, 0, Math.PI * 2);
-          ctx.fill();
+          const baseAng = this.coreAngle * dir * (1 + i * 0.14) + i * 0.85;
+
+          for (let o = 0; o < orbCount; o++) {
+            const ang = baseAng + (o / orbCount) * Math.PI * 2;
+            // Motion trail arc
+            ctx.strokeStyle = tierColor;
+            ctx.globalAlpha = 0.45;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, ang - dir * 0.35, ang);
+            ctx.stroke();
+
+            // Glowing node
+            ctx.globalAlpha = 1;
+            const px = cx + Math.cos(ang) * radius;
+            const py = cy + Math.sin(ang) * radius;
+            ctx.fillStyle = tierColor;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Cascade energy pulse toward next tier inward
+          if (i > 0 && st.tiers[i - 1].amount.gt(0)) {
+            const pulseAng = baseAng;
+            const rOuter = radius;
+            const rInner = 38 + (i - 1) * 10.6;
+            ctx.strokeStyle = tierColor;
+            ctx.globalAlpha = 0.24;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(pulseAng) * rOuter, cy + Math.sin(pulseAng) * rOuter);
+            ctx.lineTo(cx + Math.cos(pulseAng) * rInner, cy + Math.sin(pulseAng) * rInner);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
         }
       }
 
-      // Inner Core Ring
-      ctx.strokeStyle = st.dilated ? '#f5c542' : '#38bdf8';
-      ctx.lineWidth = 2.4;
+      // 6. Era-Evolving Inner Core Geometry
+      const coreR = 29 + heat * 4;
+      const sides = d.era >= 5 ? 8 : d.era >= 3 ? 6 : d.era >= 2 ? 4 : 3;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(this.coreAngle * 0.7);
+      ctx.strokeStyle = d.era >= 3 ? 'rgba(245, 197, 66, 0.42)' : d.era >= 2 ? 'rgba(251, 113, 68, 0.42)' : 'rgba(56, 189, 248, 0.38)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(cx, cy, 29 + heat * 4, 0, Math.PI * 2);
+      for (let v = 0; v <= sides; v++) {
+        const a = (v / sides) * Math.PI * 2;
+        const x = Math.cos(a) * (coreR + 5);
+        const y = Math.sin(a) * (coreR + 5);
+        if (v === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner Core Ring
+      ctx.strokeStyle = st.dilated ? '#f5c542' : st.warpActive ? '#34d399' : heat > 0.6 ? '#fb7144' : '#38bdf8';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Shockwaves
+      // 7. Radial Burst Particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 8. Expanding Shockwaves
       for (let i = this.pulseWaves.length - 1; i >= 0; i--) {
         const pw = this.pulseWaves[i];
-        pw.r += dt * 165;
-        pw.alpha -= dt * 1.6;
+        pw.r += dt * 175;
+        pw.alpha -= dt * 1.5;
         if (pw.alpha <= 0) {
           this.pulseWaves.splice(i, 1);
           continue;
@@ -904,12 +1145,14 @@
         ctx.save();
         ctx.globalAlpha = pw.alpha;
         ctx.strokeStyle = pw.color;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(cx, cy, pw.r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
+
+      ctx.restore();
     }
 
     _renderAntimatter(n) {
