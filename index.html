@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Singularity Cascade — 3-Currency Quantum Reactor Incremental</title>
+  <meta name="description" content="High-speed 3-currency quantum reactor incremental game. Scale Quanta, Antimatter, and Chronons past 1e100,000 across a 100-hour journey to Omega Singularity." />
+  <meta name="theme-color" content="#070a0e" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <div class="brand-mark">Ω</div>
+        <div>
+          <h1 class="brand-title">SINGULARITY CASCADE</h1>
+          <div class="brand-sub">
+            <span id="era-label" class="era-tag">Era I: Quantum Ignition</span>
+            <span>•</span>
+            <span id="playtime-label" class="mono">00:00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button id="warp-btn" class="pill-btn" title="Spend stored Warp Capacitor charge to run the reactor at high speed">
+          <span>⚡ Warp</span>
+          <span id="warp-status" class="mono">OFF (15m)</span>
+        </button>
+        <button id="notation-btn" class="pill-btn" title="Cycle number notation">
+          <span>Notation:</span>
+          <span id="notation-label" class="mono">SCI</span>
+        </button>
+        <button id="sound-btn" class="pill-btn active" title="Toggle procedural audio">
+          <span id="sound-label">🔊 Audio ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Currency HUD -->
+    <section class="currency-hud" aria-label="Primary Currencies">
+      <!-- Currency 1: Quanta -->
+      <article class="currency-card quanta">
+        <div class="currency-head">
+          <span class="currency-badge">⚡ Quanta (Tier 1)</span>
+          <span id="q-exp-badge" class="mono">Exp ^1.000</span>
+        </div>
+        <div class="currency-main">
+          <div id="q-val" class="currency-value">10</div>
+          <div id="q-rate" class="currency-rate">+0 /s</div>
+        </div>
+        <div class="currency-footer">
+          <span id="q-softcap-note" class="tier-sub">Classical Horizon: 1e308</span>
+          <span id="q-peak-note" class="tier-sub mono">Peak: 10</span>
+        </div>
+      </article>
+
+      <!-- Currency 2: Antimatter -->
+      <article class="currency-card antimatter">
+        <div class="currency-head">
+          <span class="currency-badge">◈ Antimatter (Tier 2)</span>
+          <span id="am-collapses" class="mono">0 Collapses</span>
+        </div>
+        <div class="currency-main">
+          <div id="am-val" class="currency-value">0</div>
+          <div id="am-rate" class="currency-rate">+0 /s</div>
+        </div>
+        <div class="currency-footer">
+          <button id="collapse-btn" class="prestige-btn" disabled>
+            <span>Trigger Collapse</span>
+            <span id="collapse-gain" class="mono">Need 1e18 Q</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Currency 3: Chronons -->
+      <article class="currency-card chronons">
+        <div class="currency-head">
+          <span class="currency-badge">⏳ Chronons (Tier 3)</span>
+          <span id="ch-folds" class="mono">0 Time-Folds</span>
+        </div>
+        <div class="currency-main">
+          <div id="ch-val" class="currency-value">0</div>
+          <div id="ch-rate" class="currency-rate">+0 /s</div>
+        </div>
+        <div class="currency-footer">
+          <button id="fold-btn" class="prestige-btn" disabled>
+            <span>Trigger Time-Fold</span>
+            <span id="fold-gain" class="mono">Need 1e45 AM</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- 100-Hour Omega Singularity Progress -->
+    <section class="omega-strip" aria-label="Omega Singularity Progress">
+      <div class="omega-strip-head">
+        <span><strong>Omega Singularity Journey</strong> — <span id="era-desc" class="muted">Reach 1e18 Quanta & trigger your first Antimatter Collapses.</span></span>
+        <span id="omega-pct" class="mono">0.00%</span>
+      </div>
+      <div class="omega-track">
+        <div id="omega-fill" class="omega-fill"></div>
+      </div>
+    </section>
+
+    <!-- Active Challenge / Dilation Banner -->
+    <div id="status-banner" class="status-banner hidden">
+      <div id="status-banner-text"></div>
+      <button id="status-banner-exit" class="pill-btn">Exit / Toggle</button>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="tab-nav" role="tablist">
+      <button class="tab-btn active" data-tab="reactor" role="tab">⚛ Reactor Core</button>
+      <button class="tab-btn" data-tab="antimatter" role="tab">◈ Antimatter Matrix</button>
+      <button class="tab-btn" data-tab="chronons" role="tab">⏳ Chronon Epochs</button>
+      <button class="tab-btn" data-tab="omega" role="tab">Ω Omega Core</button>
+      <button class="tab-btn" data-tab="telemetry" role="tab">📊 Telemetry &amp; Save</button>
+    </nav>
+
+    <!-- TAB 1: REACTOR -->
+    <section id="tab-reactor" class="tab-panel active">
+      <div class="reactor-layout">
+        <!-- Left Core Visualizer & Overdrive -->
+        <aside class="panel-box core-panel">
+          <div id="core-click-zone" class="core-canvas-wrap" title="Click or press Space to pulse the Reactor Core">
+            <canvas id="reactor-canvas" width="280" height="280"></canvas>
+            <div class="core-overlay-label">
+              <span class="core-surge-title">Core Surge</span>
+              <span id="overdrive-mult" class="core-overdrive-val">×1.00</span>
+            </div>
+          </div>
+
+          <div style="width: 100%;">
+            <div class="accel-row" style="font-size: 0.76rem; margin-bottom: 4px;">
+              <span class="muted">Overdrive Heat</span>
+              <span id="overdrive-pct" class="mono">0%</span>
+            </div>
+            <div class="heat-bar">
+              <div id="heat-fill" class="heat-fill"></div>
+            </div>
+          </div>
+
+          <button id="surge-btn" class="pill-btn" style="width: 100%; justify-content: center; padding: 9px;">
+            ⚡ Pulse Reactor Core [Space]
+          </button>
+
+          <!-- Reactor Accelerator -->
+          <div class="accel-box">
+            <div class="accel-row">
+              <strong>Reactor Accelerator</strong>
+              <span id="accel-level" class="mono">Lv 0</span>
+            </div>
+            <div class="accel-row" style="font-size: 0.78rem;">
+              <span class="muted">Speed Multiplier</span>
+              <span id="accel-mult" class="mono" style="color: var(--c-quanta);">×1.00</span>
+            </div>
+            <div class="accel-row" style="margin-top: 4px;">
+              <button id="accel-buy-one" class="buy-btn" style="flex: 1;">
+                <span>Buy 1</span>
+                <span id="accel-cost" class="mono">1,000 Q</span>
+              </button>
+              <button id="accel-buy-max" class="buy-btn" style="flex: 1;">
+                <span>Buy Max</span>
+                <span class="mono">All</span>
+              </button>
+              <button id="accel-auto-btn" class="auto-toggle hidden">Auto</button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right 8 Reactor Tiers -->
+        <div class="panel-box">
+          <div class="tiers-header">
+            <div>
+              <strong style="font-family: var(--font-display); font-size: 1rem;">Quantum Cascade Generators</strong>
+              <div id="bulk-mult-label" class="tier-sub">Every 10 bought multiplies tier output by ×2.20</div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button id="buy-all-max-btn" class="pill-btn" style="border-color: var(--c-quanta); color: var(--c-quanta);">
+                ⚡ Buy All Max [M]
+              </button>
+            </div>
+          </div>
+          <div id="tiers-list" class="tiers-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANTIMATTER MATRIX -->
+    <section id="tab-antimatter" class="tab-panel">
+      <div class="panel-box" style="margin-bottom: 14px;">
+        <h2 class="section-title">
+          <span>◈ Antimatter Matrix (20 Upgrades)</span>
+          <span class="tier-sub">Spent Antimatter stays permanent across Collapses</span>
+        </h2>
+        <div id="am-upgrades-grid" class="grid-5"></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div class="panel-box">
+          <h2 class="section-title">Antimatter Repeatables</h2>
+          <div id="am-repeatables" class="grid-2"></div>
+        </div>
+
+        <div class="panel-box">
+          <h2 class="section-title">Automation Hub</h2>
+          <div id="automation-panel" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2 class="section-title">
+          <span>Quantum Challenges (6 Trials)</span>
+          <span id="qc-unlock-note" class="tier-sub">Unlock via "Break Classical Limit" (5e5 AM)</span>
+        </h2>
+        <div id="qc-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CHRONON EPOCHS -->
+    <section id="tab-chronons" class="tab-panel">
+      <div class="panel-box" style="margin-bottom: 14px;">
+        <h2 class="section-title">
+          <span>⏳ Chronon Epoch Constellation (24 Nodes)</span>
+          <span class="tier-sub">Branches: Cascade • Antimatter • Dilation • Triad Convergence</span>
+        </h2>
+        <div id="epoch-root-wrap" style="margin-bottom: 10px;"></div>
+        <div id="epoch-branches-wrap" class="epoch-branch-grid"></div>
+        <div id="epoch-apex-wrap" class="grid-3" style="margin-top: 10px;"></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <!-- Time Dilation & Tachyon Flux -->
+        <div class="panel-box">
+          <h2 class="section-title">
+            <span>🌀 Time Dilation &amp; Tachyon Flux</span>
+            <span id="flux-bonus-badge" class="mono" style="color: var(--c-ch);">+0.000 Exp</span>
+          </h2>
+          <p class="tier-sub" style="margin-top: 0;">
+            While Time Dilation is active, Quanta exponent is reduced (^0.65), letting you harvest Tachyon Flux past 1e200 Quanta to permanently raise your Quanta Exponent.
+          </p>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 10px 0;">
+            <div>
+              <div class="tier-sub">Stored Tachyon Flux</div>
+              <div id="flux-val" class="mono" style="font-size: 1.25rem; font-weight: 700; color: var(--c-ch);">0</div>
+              <div id="flux-rate" class="tier-sub mono">+0 /s</div>
+            </div>
+            <button id="dilation-btn" class="pill-btn" disabled>Enter Time Dilation (Unlock ec3)</button>
+          </div>
+          <div id="ch-repeatables" class="grid-3" style="margin-top: 12px;"></div>
+        </div>
+
+        <!-- Chronon Milestones -->
+        <div class="panel-box">
+          <h2 class="section-title">
+            <span>Chronon Milestones</span>
+            <span id="milestones-count" class="mono tier-sub">0 / 12</span>
+          </h2>
+          <div id="milestones-list" style="display: flex; flex-direction: column; gap: 6px; max-height: 310px; overflow-y: auto;"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2 class="section-title">
+          <span>Chrono-Trials (5 Meta-Challenges)</span>
+          <span class="tier-sub">Unlock via Epoch Node "Chrono-Trials Gateway" (ec5)</span>
+        </h2>
+        <div id="ct-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: OMEGA CORE -->
+    <section id="tab-omega" class="tab-panel">
+      <div class="omega-hero">
+        <div>
+          <h2 style="margin: 0 0 6px; font-family: var(--font-display);">Ω Omega Singularity Core</h2>
+          <div class="muted" style="font-size: 0.85rem;">
+            Forge all 8 Omega Core Segments and reach <strong>1e100,000 Quanta + 1e1,500 Antimatter + 1e120 Chronons</strong> to ignite the final Singularity.
+          </div>
+          <div style="display: flex; gap: 18px; margin-top: 10px; flex-wrap: wrap;">
+            <div>
+              <span class="tier-sub">Omega Synthesis Energy</span>
+              <div id="omega-energy-val" class="mono" style="font-size: 1.15rem; font-weight: 700;">0</div>
+              <div id="omega-energy-rate" class="tier-sub mono">+0 /s (Unlocks at Epoch ex2)</div>
+            </div>
+            <div>
+              <span class="tier-sub">Segments Forged</span>
+              <div id="omega-seg-count" class="mono" style="font-size: 1.15rem; font-weight: 700;">0 / 8</div>
+            </div>
+          </div>
+        </div>
+        <button id="omega-ignite-btn" class="omega-ignite-btn" disabled>
+          Ω Ignite Omega Singularity
+        </button>
+      </div>
+
+      <div class="panel-box" style="margin-bottom: 14px;">
+        <h2 class="section-title">8 Omega Core Segments</h2>
+        <div id="omega-segments-grid" class="grid-2"></div>
+      </div>
+
+      <div class="panel-box">
+        <h2 class="section-title">6-Era 100-Hour Progression Roadmap</h2>
+        <div id="era-roadmap-grid" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: TELEMETRY & SAVE -->
+    <section id="tab-telemetry" class="tab-panel">
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div class="panel-box">
+          <h2 class="section-title">Logarithmic Growth Telemetry (log10)</h2>
+          <canvas id="telemetry-canvas" width="560" height="200"></canvas>
+          <div style="display: flex; gap: 14px; font-size: 0.76rem; margin-top: 8px;">
+            <span style="color: var(--c-quanta);">● log10(Quanta)</span>
+            <span style="color: var(--c-am);">● log10(Antimatter)</span>
+            <span style="color: var(--c-ch);">● log10(Chronons)</span>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h2 class="section-title">Reactor Multipliers &amp; Softcap Diagnostics</h2>
+          <div id="stats-diagnostics" class="mono" style="font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px;"></div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <h2 class="section-title">Save Management &amp; Hotkeys</h2>
+        <p class="tier-sub" style="margin-top: 0;">
+          Auto-saves every 10s to localStorage. Offline progress is calculated up to 48 hours per session. Hotkeys: <span class="mono">Space</span> Surge, <span class="mono">M</span> Buy All Max, <span class="mono">C</span> Collapse, <span class="mono">T</span> Time-Fold.
+        </p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+          <button id="save-now-btn" class="pill-btn">💾 Save Now</button>
+          <button id="export-btn" class="pill-btn">📤 Export Base64</button>
+          <button id="import-btn" class="pill-btn">📥 Import Base64</button>
+          <button id="hard-reset-btn" class="pill-btn" style="border-color: var(--c-danger); color: var(--c-danger);">⚠ Hard Reset</button>
+        </div>
+        <textarea id="save-box" class="textarea-save" placeholder="Exported save string will appear here, or paste a save string to import..."></textarea>
+      </div>
+    </section>
+  </div>
+
+  <!-- Offline Progress Modal -->
+  <div id="offline-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="margin: 0; font-family: var(--font-display);">⏳ Offline Reactor Report</h2>
+      <div id="offline-body" style="font-size: 0.88rem; display: flex; flex-direction: column; gap: 8px;"></div>
+      <button id="offline-close-btn" class="pill-btn" style="align-self: flex-end; padding: 8px 16px;">Resume Control</button>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="border-color: var(--c-ch);">
+      <h2 style="margin: 0; font-family: var(--font-display); color: var(--c-ch);">Ω OMEGA SINGULARITY ACHIEVED</h2>
+      <p style="margin: 0; font-size: 0.9rem;">
+        You collapsed the Vacuum Horizon across all three currencies and forged the Omega Core!
+      </p>
+      <div id="victory-stats" class="mono" style="font-size: 0.82rem; background: var(--bg-elevated); padding: 12px; border-radius: 8px;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="victory-close-btn" class="pill-btn" style="padding: 8px 16px;">Continue Endless Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hard Reset Confirm Modal -->
+  <div id="reset-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="margin: 0; font-family: var(--font-display); color: var(--c-danger);">Confirm Hard Reset</h2>
+      <p class="muted" style="margin: 0;">This permanently erases your local save across all 3 currencies. Export your save first if you want a backup.</p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button id="reset-cancel-btn" class="pill-btn">Cancel</button>
+        <button id="reset-confirm-btn" class="pill-btn" style="border-color: var(--c-danger); color: var(--c-danger);">Erase Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script src="js/bignum.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+</body>
+</html>
