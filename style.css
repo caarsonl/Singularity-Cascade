@@ -319,6 +319,101 @@ button:disabled {
   transition: width 0.25s ease;
 }
 
+/* Live Stage Advisor Banner */
+.advisor-banner {
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.83rem;
+  flex-wrap: wrap;
+}
+
+.advisor-banner.hidden {
+  display: none;
+}
+
+.advisor-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 280px;
+}
+
+.advisor-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--c-quanta);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  white-space: nowrap;
+}
+
+.advisor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.advisor-actions .hidden {
+  display: none;
+}
+
+.guide-modal-card {
+  max-width: 680px;
+  max-height: 86vh;
+}
+
+.guide-scroll {
+  overflow-y: auto;
+  max-height: 62vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.guide-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 13px;
+}
+
+.guide-block h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--c-quanta);
+}
+
+.guide-block ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+}
+
+.guide-block code {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 0.76rem;
+}
+
 /* Active Challenge / Dilation Banner */
 .status-banner {
   padding: 9px 14px;

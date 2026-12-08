@@ -76,6 +76,18 @@
         notationLabel: $('notation-label'),
         soundBtn: $('sound-btn'),
         soundLabel: $('sound-label'),
+        guideBtn: $('guide-btn'),
+
+        advisorBanner: $('advisor-banner'),
+        advisorText: $('advisor-text'),
+        advisorActionBtn: $('advisor-action-btn'),
+        advisorGuideBtn: $('advisor-guide-btn'),
+        advisorHideBtn: $('advisor-hide-btn'),
+
+        guideModal: $('guide-modal'),
+        guideCloseBtn: $('guide-close-btn'),
+        guideOkBtn: $('guide-ok-btn'),
+        guideToggleBannerBtn: $('guide-toggle-banner-btn'),
 
         qExpBadge: $('q-exp-badge'),
         qVal: $('q-val'),
@@ -599,6 +611,34 @@
       this.el.offlineCloseBtn.addEventListener('click', () => this.el.offlineModal.classList.add('hidden'));
       this.el.victoryCloseBtn.addEventListener('click', () => this.el.victoryModal.classList.add('hidden'));
 
+      const openGuide = () => {
+        this.el.guideToggleBannerBtn.textContent = this.engine.state.tutorialHidden
+          ? 'Show Live Next-Step Banner'
+          : 'Hide Live Next-Step Banner';
+        this.el.guideModal.classList.remove('hidden');
+      };
+      const closeGuide = () => this.el.guideModal.classList.add('hidden');
+      this.el.guideBtn.addEventListener('click', openGuide);
+      this.el.advisorGuideBtn.addEventListener('click', openGuide);
+      this.el.guideCloseBtn.addEventListener('click', closeGuide);
+      this.el.guideOkBtn.addEventListener('click', closeGuide);
+
+      this.el.advisorHideBtn.addEventListener('click', () => {
+        this.engine.state.tutorialHidden = true;
+        this.toast('Live hints hidden. Re-enable anytime in 📖 Guide.');
+      });
+      this.el.guideToggleBannerBtn.addEventListener('click', () => {
+        this.engine.state.tutorialHidden = !this.engine.state.tutorialHidden;
+        this.el.guideToggleBannerBtn.textContent = this.engine.state.tutorialHidden
+          ? 'Show Live Next-Step Banner'
+          : 'Hide Live Next-Step Banner';
+      });
+
+      this.el.advisorActionBtn.addEventListener('click', () => {
+        const hint = this._computeAdvisorHint();
+        if (hint && hint.action) hint.action();
+      });
+
       // Hotkeys
       window.addEventListener('keydown', (e) => {
         if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
@@ -743,6 +783,21 @@
       this.el.foldBtn.classList.toggle('ch-ready', foldReady);
       this.el.foldGain.textContent = foldReady ? `+${d.chGain.format(n)} CH` : 'Need 1e45 AM';
 
+      // Live Stage Advisor Banner
+      if (st.tutorialHidden) {
+        this.el.advisorBanner.classList.add('hidden');
+      } else {
+        this.el.advisorBanner.classList.remove('hidden');
+        const hint = this._computeAdvisorHint();
+        this.el.advisorText.innerHTML = hint.text;
+        if (hint.btnLabel) {
+          this.el.advisorActionBtn.classList.remove('hidden');
+          this.el.advisorActionBtn.textContent = hint.btnLabel;
+        } else {
+          this.el.advisorActionBtn.classList.add('hidden');
+        }
+      }
+
       // Active Banner
       if (st.activeChallenge || st.dilated) {
         this.el.statusBanner.classList.remove('hidden');
@@ -771,6 +826,163 @@
       } else if (this.activeTab === 'telemetry') {
         this._renderTelemetry(n);
       }
+    }
+
+    _switchTab(tabName) {
+      this.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+    }
+
+    _computeAdvisorHint() {
+      const eng = this.engine;
+      const st = eng.state;
+      const d = eng.derived;
+      const BN = this.BN;
+
+      // Active Challenge hint
+      if (st.activeChallenge) {
+        if (st.activeChallenge.startsWith('qc')) {
+          const qc = this.data.QUANTUM_CHALLENGES.find((c) => c.id === st.activeChallenge);
+          if (qc && st.quanta.gte(BN.from(qc.goal))) {
+            return {
+              text: `Challenge goal reached! Click <strong>Complete ${qc.id.toUpperCase()}</strong> in the Antimatter card.`,
+              btnLabel: `Complete ${qc.id.toUpperCase()}`,
+              action: () => eng.triggerCollapse(),
+            };
+          }
+          return {
+            text: `Inside <strong>${qc ? qc.name : st.activeChallenge}</strong>: push to <code>${qc ? qc.goal : ''} Q</code> or exit if too slow.`,
+          };
+        }
+        return {
+          text: `Inside <strong>Chrono-Trial ${st.activeChallenge.toUpperCase()}</strong>: push Antimatter to reach the trial goal, or exit to farm more upgrades first.`,
+        };
+      }
+
+      // Era I
+      if (st.tiers[0].bought === 0 && st.collapses === 0) {
+        return {
+          text: `Click <strong>Pulse Reactor Core</strong> (or <code>Space</code>) and buy your first <strong>T1 Micro-Emitter</strong> (<code>10 Q</code>) to start earning Quanta/s.`,
+        };
+      }
+      if (d.amGain.gte(1) && st.collapses === 0) {
+        return {
+          text: `You reached <code>1e18 Q</code>! Tap <strong>Trigger Collapse</strong> in the orange Antimatter card to earn <strong>+${d.amGain.format(st.notation)} AM</strong> and enter Era II.`,
+          btnLabel: 'Trigger Collapse',
+          action: () => eng.triggerCollapse(),
+        };
+      }
+      if (st.collapses === 0) {
+        return {
+          text: `Buy generators in <strong>groups of 10</strong> (<code>+10</code> / <code>Max</code>) for Bulk-10 multipliers, and buy <strong>Reactor Accelerator</strong> (<code>1,000 Q</code>) to reach <code>1e18 Q</code>.`,
+        };
+      }
+
+      // Era II
+      if (!eng.hasAM('am5')) {
+        if (st.antimatter.gte(15)) {
+          return {
+            text: `Open <strong>◈ Antimatter Matrix</strong> and buy <strong>Auto-T1 &amp; T2</strong> (<code>15 AM</code>) + Row 1 upgrades to automate your runs!`,
+            btnLabel: 'Open AM Matrix',
+            action: () => this._switchTab('antimatter'),
+          };
+        }
+        return {
+          text: `Spend Antimatter in <strong>◈ Antimatter Matrix</strong> (Row 1) and Collapse whenever pending <code>+AM</code> doubles your current AM.`,
+          btnLabel: 'Open AM Matrix',
+          action: () => this._switchTab('antimatter'),
+        };
+      }
+
+      if (!eng.hasAM('am14') && st.quanta.gte(BN.pow10(308))) {
+        return {
+          text: `You hit the <code>1e308 Q</code> Classical Horizon! Collapse for Antimatter and buy <strong>Break Classical Limit</strong> (<code>5e5 AM</code>) in Row 3.`,
+          btnLabel: st.antimatter.gte(5e5) ? 'Open AM Matrix' : 'Trigger Collapse',
+          action: () => (st.antimatter.gte(5e5) ? this._switchTab('antimatter') : eng.triggerCollapse()),
+        };
+      }
+
+      if (!eng.hasAM('am14')) {
+        return {
+          text: `Keep upgrading the <strong>◈ Antimatter Matrix</strong> and collapsing until you buy <strong>Break Classical Limit</strong> (<code>5e5 AM</code>) to pass <code>1e308 Q</code>.`,
+          btnLabel: 'Open AM Matrix',
+          action: () => this._switchTab('antimatter'),
+        };
+      }
+
+      if (eng.qcCount() < 6 && st.timeFolds === 0) {
+        return {
+          text: `Clear <strong>Quantum Challenges (QC1–QC6)</strong> in <strong>◈ Antimatter Matrix</strong> (${eng.qcCount()}/6 done). Each clear gives huge boosts toward <code>1e45 AM</code>!`,
+          btnLabel: 'View Challenges',
+          action: () => this._switchTab('antimatter'),
+        };
+      }
+
+      if (d.chGain.gte(1) && st.timeFolds === 0) {
+        return {
+          text: `You reached <code>1e45 AM</code>! Tap <strong>Trigger Time-Fold</strong> in the gold Chronons card to earn <strong>+${d.chGain.format(st.notation)} CH</strong> and enter Era III!`,
+          btnLabel: 'Trigger Time-Fold',
+          action: () => eng.triggerTimeFold(),
+        };
+      }
+
+      // Era III
+      if (!eng.hasEpoch('ec3')) {
+        return {
+          text: `Spend Chronons in <strong>⏳ Chronon Epochs</strong> (start at <code>e0</code> → Branch C <code>ec3</code>) and reach <code>4</code>–<code>8</code> Time-Folds for permanent automation milestones.`,
+          btnLabel: 'Open Epochs',
+          action: () => this._switchTab('chronons'),
+        };
+      }
+
+      // Era IV
+      if (st.dilated) {
+        return {
+          text: `You are in <strong>Time Dilation</strong> harvesting Tachyon Flux! Stay a few minutes past <code>1e200 Q</code>, then Exit Dilation to push new records.`,
+          btnLabel: 'Exit Dilation',
+          action: () => eng.toggleDilation(),
+        };
+      }
+
+      if (!eng.hasEpoch('ec5')) {
+        return {
+          text: `Enter <strong>Time Dilation</strong> in <strong>⏳ Chronon Epochs</strong> to farm <strong>Tachyon Flux</strong> (raises Quanta Exponent), then climb to <strong>Chrono-Trials Gateway (<code>ec5</code>)</strong>.`,
+          btnLabel: 'Open Epochs',
+          action: () => this._switchTab('chronons'),
+        };
+      }
+
+      if (!eng.hasEpoch('ex2')) {
+        return {
+          text: `Clear <strong>Chrono-Trials (CT1–CT5)</strong> in <strong>⏳ Chronon Epochs</strong> and unlock Apex node <strong>Omega Foundry Blueprint (<code>ex2</code>, <code>1e18 CH</code>)</strong>!`,
+          btnLabel: 'Open Epochs',
+          action: () => this._switchTab('chronons'),
+        };
+      }
+
+      // Era V-VI
+      if (eng.segCount() < 8) {
+        return {
+          text: `Forge all <strong>8 Omega Core Segments</strong> in <strong>Ω Omega Core</strong> (${eng.segCount()}/8 forged). Synthesis Energy charges automatically!`,
+          btnLabel: 'Open Omega Core',
+          action: () => this._switchTab('omega'),
+        };
+      }
+
+      if (eng.canIgniteOmega()) {
+        return {
+          text: `All requirements met! Open <strong>Ω Omega Core</strong> and click <strong>Ω Ignite Omega Singularity</strong> to win!`,
+          btnLabel: 'Ignite Omega!',
+          action: () => this._switchTab('omega'),
+        };
+      }
+
+      return {
+        text: `8/8 Segments forged! Push to <code>1e100,000 Q + 1e1,500 AM + 1e120 CH</code> using Dilation &amp; Warp to ignite the final Omega Singularity!`,
+        btnLabel: 'Open Omega Core',
+        action: () => this._switchTab('omega'),
+      };
     }
 
     _renderReactor(dt, n) {

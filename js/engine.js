@@ -98,6 +98,7 @@
         victoryTime: null,     // totalRealTime at first victory
         notation: 'scientific',
         soundEnabled: true,
+        tutorialHidden: false,
       };
     }
 

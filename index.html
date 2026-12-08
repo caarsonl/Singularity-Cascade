@@ -39,6 +39,9 @@
         <button id="sound-btn" class="pill-btn active" title="Toggle procedural audio">
           <span id="sound-label">🔊 Audio ON</span>
         </button>
+        <button id="guide-btn" class="pill-btn" title="Open stage-by-stage tutorial & strategy guide">
+          <span>📖 Guide</span>
+        </button>
       </div>
     </header>
 
@@ -107,6 +110,19 @@
         <div id="omega-fill" class="omega-fill"></div>
       </div>
     </section>
+
+    <!-- Live Stage Advisor (prevents getting stuck at any stage) -->
+    <div id="advisor-banner" class="advisor-banner">
+      <div class="advisor-left">
+        <span class="advisor-pill">NEXT STEP</span>
+        <span id="advisor-text">Click Pulse Reactor Core or press Space, then buy your first T1 Micro-Emitter (10 Q).</span>
+      </div>
+      <div class="advisor-actions">
+        <button id="advisor-action-btn" class="pill-btn hidden">Go</button>
+        <button id="advisor-guide-btn" class="pill-btn">📖 Guide</button>
+        <button id="advisor-hide-btn" class="pill-btn" title="Hide live hints (can re-enable in Guide)">✕</button>
+      </div>
+    </div>
 
     <!-- Active Challenge / Dilation Banner -->
     <div id="status-banner" class="status-banner hidden">
@@ -381,6 +397,77 @@
       <div style="display: flex; justify-content: flex-end; gap: 8px;">
         <button id="reset-cancel-btn" class="pill-btn">Cancel</button>
         <button id="reset-confirm-btn" class="pill-btn" style="border-color: var(--c-danger); color: var(--c-danger);">Erase Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial & Stage Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden">
+    <div class="modal-card guide-modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <h2 style="margin:0; font-family:var(--font-display);">📖 Singularity Cascade — Stage Guide</h2>
+        <button id="guide-close-btn" class="pill-btn">✕ Close</button>
+      </div>
+
+      <div class="guide-scroll">
+        <div class="guide-block">
+          <h3>Core Mechanics (Read First!)</h3>
+          <ul>
+            <li><strong>Generator Counts <code>7,749 (24)</code>:</strong> The main number is total active generators (bought + produced by higher tiers). The number in parentheses <code>(24)</code> is how many you directly bought.</li>
+            <li><strong>Bulk-10 Multipliers:</strong> Every <strong>10</strong> bought of a tier multiplies its output! Use <code>+10</code> or <code>Max</code> to hit multiples of 10 cleanly.</li>
+            <li><strong>Warp Capacitor (⚡ Warp):</strong> Stores charge passively while OFF. Toggle it ON anytime for a <code>4×–16×</code> simulation speed burst.</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>Era I: Quantum Ignition (0h – 1.5h)</h3>
+          <ul>
+            <li>Click <strong>Pulse Reactor Core</strong> (or press <code>Space</code>) to build <strong>Overdrive Heat</strong> (up to <code>×3</code> early, <code>×10+</code> later) and buy <strong>T1–T8</strong> generators.</li>
+            <li>Buy <strong>Reactor Accelerator</strong> (<code>1,000 Q</code>) whenever affordable—it multiplies all 8 tiers at once.</li>
+            <li><strong>How to advance:</strong> Reach <code>1e18 Quanta</code> and click <strong>Trigger Collapse</strong> in the orange Antimatter card!</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>Era II: Antimatter Cascade (1.5h – 8h)</h3>
+          <ul>
+            <li>Spend Antimatter in <strong>◈ Antimatter Matrix</strong>. Grab Row 1 first—especially <strong>Auto-T1 &amp; T2</strong> (<code>15 AM</code>) to automate early runs.</li>
+            <li>Hit a wall at <code>1e308 Q</code>? That's the <strong>Classical Horizon</strong>. Collapse for Antimatter until you can buy <strong>Break Classical Limit</strong> (<code>5e5 AM</code>) in Row 3!</li>
+            <li><strong>Stuck before 1e45 AM?</strong> Enter and clear all <strong>6 Quantum Challenges (QC1–QC6)</strong> at the bottom of the Antimatter Matrix tab—each clear gives massive permanent multipliers.</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>Era III: Temporal Epoch (8h – 25h)</h3>
+          <ul>
+            <li>At <code>1e45 AM</code>, click <strong>Trigger Time-Fold</strong> in the gold Chronons card to enter Era III.</li>
+            <li>Spend Chronons in the <strong>⏳ Chronon Epochs</strong> tree (start with <code>e0</code>, then climb Branches A–D).</li>
+            <li>Complete <strong>4</strong> and <strong>8 Time-Folds</strong> early to unlock permanent QC retention and Auto-AM-Matrix milestones!</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>Era IV: Time Dilation &amp; Chrono-Trials (25h – 55h)</h3>
+          <ul>
+            <li>Unlock <strong>Time Dilation (<code>ec3</code>)</strong> in Branch C. While Dilated, your Quanta exponent is reduced, but past <code>1e200 Q</code> you harvest <strong>Tachyon Flux</strong>.</li>
+            <li><strong>Loop:</strong> Enter Dilation for a few minutes to farm Flux (which permanently raises your Quanta exponent), then <strong>Exit Dilation</strong> to push new Quanta/AM/CH records!</li>
+            <li>Once strong enough, unlock <code>ec5</code> and clear the <strong>5 Chrono-Trials (CT1–CT5)</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="guide-block">
+          <h3>Era V–VI: Omega Core &amp; Victory (55h – 100h)</h3>
+          <ul>
+            <li>Unlock Apex node <strong>Omega Foundry Blueprint (<code>ex2</code>)</strong> to begin generating <strong>Omega Synthesis Energy</strong> in the <strong>Ω Omega Core</strong> tab.</li>
+            <li>Forge all <strong>8 Omega Core Segments</strong> one by one—each shatters softcaps and boosts all 3 currencies.</li>
+            <li>Reach <code>1e100,000 Q + 1e1,500 AM + 1e120 CH</code> with 8/8 Segments and click <strong>Ω Ignite Omega Singularity</strong>!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button id="guide-toggle-banner-btn" class="pill-btn">Show Live Next-Step Banner</button>
+        <button id="guide-ok-btn" class="pill-btn" style="border-color:var(--c-quanta); color:var(--c-quanta);">Got It</button>
       </div>
     </div>
   </div>
